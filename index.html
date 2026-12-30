@@ -16,15 +16,16 @@
             Only upload files you designed or are allowed to share.
             With no file, the page shows a plain box as a color sample.
      link:  page with photos of the model (optional)
-     price: rough price in dollars, or null to show "Ask me"
+     price: rough price in dollars, 0 for a gift, or null to show "Ask me"
    COLORS: only list what you have right now. Delete a line when you run out.
    ============================================================ */
 const SHOP = {
   title: "Belly's print shelf",
   orderTo: "Belly",
+  sheetUrl: "",   // the Google web app link goes between the quotes
   models: [
-    { name: "Card shuffler, regular", price: null, size: "Holds about 80 sleeved or 160 unsleeved cards", link: "https://makerworld.com/en/models/497170-card-shuffler" },
-    { name: "Card shuffler, tall",    price: null, size: "Holds about 120 sleeved cards", link: "https://makerworld.com/en/models/497170-card-shuffler" }
+    { name: "Card shuffler, regular", price: 0, size: "Holds about 80 sleeved or 160 unsleeved cards", link: "https://makerworld.com/en/models/497170-card-shuffler" },
+    { name: "Card shuffler, tall",    price: 0, size: "Holds about 120 sleeved cards", link: "https://makerworld.com/en/models/497170-card-shuffler" }
   ],
   colors: [
     { name: "Matte Ivory White", hex: "#FFFFFF" },
@@ -108,6 +109,7 @@ input[type=text], input[type=number], textarea { width:100%; font:inherit; color
 .total { display:flex; justify-content:space-between; align-items:baseline; margin:26px 0 16px; }
 .total strong { font-size:30px; letter-spacing:-.02em; }
 button { width:100%; font:inherit; font-weight:700; font-size:18px; color:#fff; background:var(--go); border:0; border-radius:4px; padding:15px; cursor:pointer; }
+button:disabled { opacity:.6; cursor:wait; }
 button:hover { background:#183F9A; }
 #status { margin:14px 0 0; white-space:pre-line; }
 @media (max-width:820px) {
@@ -259,7 +261,7 @@ cv.addEventListener("keydown", e => { const d = {ArrowLeft:-.15, ArrowRight:.15}
 /* ---------- form ---------- */
 document.title = $("title").textContent = SHOP.title;
 const el = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
-const cost = (m, n) => m.price == null ? "Ask me" : "about $" + m.price*n;
+const cost = (m, n) => m.price == null ? "Ask me" : m.price === 0 ? "A gift" : "about $" + m.price*n;
 const qty = () => Math.max(1, Math.floor(+$("qty").value) || 1);
 function refresh() { $("colorName").textContent = color.name; $("price").textContent = cost(model, qty()); $("status").textContent = ""; }
 SHOP.models.forEach((m, i) => {
@@ -279,7 +281,21 @@ $("qty").oninput = refresh;
 $("order").onsubmit = async e => {
   e.preventDefault();
   const note = $("note").value.trim();
-  const text = `Print order from ${$("who").value.trim()}\n${qty()} x ${model.name}\nColor: ${color.name}\nRough price: ${model.price == null ? "to be confirmed" : "$" + model.price*qty()}` + (note ? `\nNote: ${note}` : "");
+  const text = `Print order from ${$("who").value.trim()}\n${qty()} x ${model.name}\nColor: ${color.name}\nRough price: ${cost(model, qty())}` + (note ? `\nNote: ${note}` : "");
+  if (SHOP.sheetUrl) {
+    const btn = e.target.querySelector("button");
+    btn.disabled = true; btn.textContent = "Sending";
+    let sent = false;
+    try {
+      const res = await fetch(SHOP.sheetUrl, { method: "POST", body: new URLSearchParams({
+        name: $("who").value.trim(), model: model.name, color: color.name, qty: qty(), price: cost(model, qty()), note }) });
+      sent = (await res.json()).ok === true;
+    } catch (err) {}
+    btn.disabled = false; btn.textContent = "Send order";
+    if (sent) { $("note").value = ""; $("status").textContent = `Order sent. ${SHOP.orderTo} has it: ${qty()} x ${model.name} in ${color.name}.`; }
+    else $("status").textContent = `The order may not have gone through. Copy this and send it to ${SHOP.orderTo}:\n\n${text}`;
+    return;
+  }
   if (navigator.share && matchMedia("(pointer: coarse)").matches) {
     try { await navigator.share({ text }); $("status").textContent = `Make sure it went to ${SHOP.orderTo}. That's how the order arrives.`; return; }
     catch (err) { if (err.name === "AbortError") return; }
