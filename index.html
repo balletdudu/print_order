@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Belly's print shelf</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;700&display=swap">
+
+<script>
+/* ============================================================
+   EDIT THIS PART. Everything below it can stay as it is.
+
+   MODELS: one block per thing friends can order.
+     file:  name of an STL in the same GitHub folder, e.g. "pot.stl"
+            Only upload files you designed or are allowed to share.
+            With no file, the page shows a plain box as a color sample.
+     link:  page with photos of the model (optional)
+     price: rough price in dollars, or null to show "Ask me"
+   COLORS: only list what you have right now. Delete a line when you run out.
+   ============================================================ */
+const SHOP = {
+  title: "Belly's print shelf",
+  orderTo: "Belly",
+  models: [
+    { name: "Card shuffler, regular", price: null, size: "Holds about 80 sleeved or 160 unsleeved cards", link: "https://makerworld.com/en/models/497170-card-shuffler" },
+    { name: "Card shuffler, tall",    price: null, size: "Holds about 120 sleeved cards", link: "https://makerworld.com/en/models/497170-card-shuffler" }
+  ],
+  colors: [
+    { name: "Matte Ivory White", hex: "#FFFFFF" },
+    { name: "Matte Bone White", hex: "#CBC6B8" },
+    { name: "Marble", hex: "#D5DFE7" },
+    { name: "Light Gray", hex: "#D1D3D5" },
+    { name: "Matte Ash Gray", hex: "#9B9EA0" },
+    { name: "Dark Gray", hex: "#545454" },
+    { name: "Matte Black", hex: "#090909" },
+    { name: "Matte Ruby Red", hex: "#BB2C2E" },
+    { name: "Matte Scarlet Red", hex: "#DE4343" },
+    { name: "Pink", hex: "#F55A74" },
+    { name: "Matte Sakura Pink", hex: "#E8AFCF" },
+    { name: "Pumpkin Orange", hex: "#FF9016" },
+    { name: "Matte Lemon Yellow", hex: "#F7D959" },
+    { name: "Matte Sunshine Yellow", hex: "#F9E069" },
+    { name: "Gold", hex: "#E4BD68" },
+    { name: "Bright Green", hex: "#BECF00" },
+    { name: "Matte Apple Green", hex: "#C2E189" },
+    { name: "Green", hex: "#00AE42" },
+    { name: "Mistletoe Green", hex: "#3F8E43" },
+    { name: "Olive Green", hex: "#97A014" },
+    { name: "Matte Dark Green", hex: "#68724D" },
+    { name: "Turquoise", hex: "#00B1B7" },
+    { name: "Grey Blue", hex: "#81BAC1" },
+    { name: "Matte Ice Blue", hex: "#A3D8E1" },
+    { name: "Cyan", hex: "#0086D6" },
+    { name: "Matte Marine Blue", hex: "#0078BF" },
+    { name: "Blue", hex: "#0A2989" },
+    { name: "Matte Navy Blue", hex: "#2C3662" },
+    { name: "Matte Dark Blue", hex: "#042F56" },
+    { name: "Purple", hex: "#5E43B7" },
+    { name: "Matte Lilac Purple", hex: "#AE96D4" },
+    { name: "Matte Desert Tan", hex: "#E8DBB7" },
+    { name: "Matte Latte Brown", hex: "#D3B7A7" },
+    { name: "Matte Wood", hex: "#CAAC78" },
+    { name: "Matte Terracotta", hex: "#B15533" },
+    { name: "Brown", hex: "#9D432C" },
+    { name: "Cocoa Brown", hex: "#6F5034" },
+    { name: "Matte Chocolate", hex: "#503529" }
+  ]
+};
+/* ===================== END OF EDIT PART ===================== */
+</script>
+
+<style>
+:root { --bg:#DDE4EA; --panel:#F7F9FB; --ink:#1C2A3A; --soft:#526174; --line:#B4C0CC; --go:#1F4FBF; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:400 17px/1.45 "Familjen Grotesk",system-ui,sans-serif; }
+main { min-height:100vh; display:grid; grid-template-columns:minmax(0,1.35fr) minmax(340px,1fr); }
+.stage { position:sticky; top:0; height:100vh; }
+canvas { display:block; width:100%; height:100%; cursor:grab; touch-action:pan-y; }
+canvas:active { cursor:grabbing; }
+.hint { position:absolute; left:28px; bottom:22px; margin:0; font-size:15px; color:var(--soft); }
+form { background:var(--panel); padding:40px 36px 48px; }
+h1 { font-size:34px; line-height:1.1; font-weight:700; letter-spacing:-.02em; margin:0 0 28px; }
+fieldset { border:0; padding:0; margin:0 0 30px; min-width:0; }
+legend, .label { padding:0; margin-bottom:10px; font-weight:700; display:block; }
+.sr { position:absolute; opacity:0; width:1px; height:1px; }
+
+.model { display:flex; justify-content:space-between; gap:16px; align-items:center; padding:12px 0; border-top:1px solid var(--line); cursor:pointer; }
+.model:last-child { border-bottom:1px solid var(--line); }
+.model b { display:block; font-weight:500; font-size:19px; }
+.model small { font-size:15px; color:var(--soft); }
+.model a { display:table; font-size:15px; color:var(--go); padding:4px 0; }
+.dot { width:20px; height:20px; border-radius:50%; border:2px solid var(--soft); flex:none; }
+.model > span:nth-of-type(1) { flex:1; }
+.model input:checked ~ .dot { border:6px solid var(--go); }
+
+.spools { display:flex; flex-wrap:wrap; gap:10px; }
+.spool { cursor:pointer; border-radius:50%; width:44px; height:44px; position:relative;
+  background:radial-gradient(circle, var(--panel) 0 21%, #1c2a3a66 22% 25%, transparent 26%),
+    repeating-radial-gradient(circle, transparent 0 2px, #0000001f 2px 3px), var(--c);
+  box-shadow:inset 0 0 0 1px #1c2a3a55; }
+.spool:has(input:checked) { outline:3px solid var(--go); outline-offset:3px; }
+.model:has(input:focus-visible), .spool:has(input:focus-visible), button:focus-visible, canvas:focus-visible, input:focus-visible, textarea:focus-visible { outline:3px solid var(--go); outline-offset:3px; }
+#colorName { font-weight:400; color:var(--soft); }
+
+.row { display:grid; grid-template-columns:1fr 96px; gap:16px; margin-bottom:18px; }
+input[type=text], input[type=number], textarea { width:100%; font:inherit; color:inherit; background:#fff; border:1px solid #7F8D9C; border-radius:4px; padding:11px 12px; }
+.total { display:flex; justify-content:space-between; align-items:baseline; margin:26px 0 16px; }
+.total strong { font-size:30px; letter-spacing:-.02em; }
+button { width:100%; font:inherit; font-weight:700; font-size:18px; color:#fff; background:var(--go); border:0; border-radius:4px; padding:15px; cursor:pointer; }
+button:hover { background:#183F9A; }
+#status { margin:14px 0 0; white-space:pre-line; }
+@media (max-width:820px) {
+  main { display:block; }
+  .stage { position:relative; height:52vh; min-height:320px; }
+  form { padding:28px 20px 40px; }
+  .hint { left:20px; bottom:12px; }
+}
+</style>
+</head>
+<body>
+<main>
+  <div class="stage">
+    <canvas id="view" tabindex="0" role="img" aria-label="3D preview. Use the left and right arrow keys to turn it."></canvas>
+    <p class="hint" id="hint"></p>
+  </div>
+  <form id="order">
+    <h1 id="title"></h1>
+    <fieldset><legend>Pick a model</legend><div id="models"></div></fieldset>
+    <fieldset><legend>Pick a color: <span id="colorName"></span></legend><div class="spools" id="colors"></div></fieldset>
+    <div class="row">
+      <div><label class="label" for="who">Your name</label><input id="who" type="text" autocomplete="given-name" required></div>
+      <div><label class="label" for="qty">How many</label><input id="qty" type="number" min="1" max="20" value="1" required></div>
+    </div>
+    <label class="label" for="note">Anything else?</label>
+    <textarea id="note" rows="2"></textarea>
+    <div class="total"><span>Rough price</span><strong id="price"></strong></div>
+    <button type="submit">Send order</button>
+    <p id="status" role="status"></p>
+  </form>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const HINT = "Drag to turn it. Each square is 1 cm.";
+let model = SHOP.models[0], color = SHOP.colors[0];
+
+/* ---------- 3D shapes: [x,y,z,...] triangles in mm ---------- */
+// Hollow round-ish shape. radius(angle, 0..1 height) gives the outer wall.
+function vessel(h, wall, seg, rows, radius) {
+  const t = [], P = (a, k, inset) => {
+    const th = a / seg * 2 * Math.PI, r = radius(th, k) - inset;
+    return [r * Math.cos(th), r * Math.sin(th), inset ? wall + k * (h - wall) : k * h];
+  };
+  const quad = (a, b, c, d) => t.push(...a, ...b, ...c, ...a, ...c, ...d);
+  for (let i = 0; i < seg; i++) {
+    for (let j = 0; j < rows; j++) for (const w of [0, wall])
+      quad(P(i, j/rows, w), P(i+1, j/rows, w), P(i+1, (j+1)/rows, w), P(i, (j+1)/rows, w));
+    quad(P(i, 1, 0), P(i+1, 1, 0), P(i+1, 1, wall), P(i, 1, wall));
+    t.push(0, 0, wall, ...P(i, 0, wall), ...P(i+1, 0, wall));
+    t.push(0, 0, 0, ...P(i, 0, 0), ...P(i+1, 0, 0));
+  }
+  return new Float32Array(t);
+}
+const SHAPES = {
+  sample: () => vessel(60, 3, 128, 1, a => 38 / Math.pow(Math.pow(Math.abs(Math.cos(a)), 10) + Math.pow(Math.abs(Math.sin(a)) * 1.35, 10), .1))
+};
+function readSTL(buf) {
+  const d = new DataView(buf), n = buf.byteLength >= 84 ? d.getUint32(80, true) : 0;
+  if (n && buf.byteLength === 84 + n*50) {
+    const out = new Float32Array(n*9);
+    for (let i = 0; i < n; i++) for (let j = 0; j < 9; j++) out[i*9+j] = d.getFloat32(96 + i*50 + j*4, true);
+    return out;
+  }
+  const v = [...new TextDecoder().decode(buf).matchAll(/vertex\s+(\S+)\s+(\S+)\s+(\S+)/g)].flatMap(m => [+m[1], +m[2], +m[3]]);
+  if (!v.length) throw new Error("not an STL");
+  return new Float32Array(v);
+}
+
+/* ---------- small WebGL viewer ---------- */
+const cv = $("view"), gl = cv.getContext("webgl", { antialias: true, alpha: true });
+let count = 0, box = null, yaw = .6, spin = !matchMedia("(prefers-reduced-motion: reduce)").matches, U, buf, plate, prog;
+if (gl) {
+  const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s)); gl.attachShader(prog, s); };
+  prog = gl.createProgram();
+  sh(gl.VERTEX_SHADER, `
+    attribute vec3 p, n; uniform vec3 mid; uniform float k, yaw, asp; varying vec3 N, W;
+    vec3 turn(vec3 v){ float c=cos(yaw), s=sin(yaw); vec3 r=vec3(c*v.x-s*v.y, s*v.x+c*v.y, v.z);
+      return vec3(r.x, r.z*.857+r.y*.515, r.y*.857-r.z*.515); }
+    void main(){ vec3 q=turn((p-mid)*k); N=turn(n); W=p; float w=q.z+4.5, f=3.5*min(1.,asp);
+      gl_Position=vec4(q.x*f/asp, q.y*f, q.z/4.*w, w); }`);
+  sh(gl.FRAGMENT_SHADER, `
+    precision highp float; varying vec3 N, W; uniform vec3 col, mid; uniform float isPlate, k;
+    void main(){
+      if(isPlate>.5){ vec2 g=abs(fract(W.xy/10.)-.5); float line=smoothstep(.46,.49,max(g.x,g.y));
+        float d=length((W.xy-mid.xy)*k); float sh=1.-smoothstep(.15,.95,d);
+        gl_FragColor=vec4(mix(vec3(.78,.825,.865),vec3(.66,.72,.775),line)*(1.-.28*sh),1.); return; }
+      vec3 n=normalize(N); if(n.z>0.) n=-n;
+      float l=.66+.36*max(dot(n,normalize(vec3(-.5,.75,-.6))),0.)+.12*max(dot(n,vec3(.8,.1,-.6)),0.);
+      float layer=.955+.045*sin(W.z*6.2832/1.2);
+      gl_FragColor=vec4(col*l*layer,1.); }`);
+  gl.linkProgram(prog); gl.useProgram(prog);
+  U = Object.fromEntries(["mid","k","yaw","asp","col","isPlate"].map(n => [n, gl.getUniformLocation(prog, n)]));
+  gl.enable(gl.DEPTH_TEST); buf = gl.createBuffer(); plate = gl.createBuffer();
+}
+function upload(b, tri) {
+  const a = new Float32Array(tri.length * 2);
+  for (let i = 0; i < tri.length; i += 9) {
+    const [ax,ay,az,bx,by,bz,cx,cy,cz] = tri.subarray(i, i + 9);
+    const u=[bx-ax,by-ay,bz-az], v=[cx-ax,cy-ay,cz-az];
+    const n=[u[1]*v[2]-u[2]*v[1], u[2]*v[0]-u[0]*v[2], u[0]*v[1]-u[1]*v[0]], L=Math.hypot(...n)||1;
+    for (let j = 0; j < 3; j++) a.set([tri[i+j*3],tri[i+j*3+1],tri[i+j*3+2], n[0]/L,n[1]/L,n[2]/L], (i/9*3+j)*6);
+  }
+  gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, a, gl.STATIC_DRAW);
+}
+function show(tri) {
+  const lo=[1e9,1e9,1e9], hi=[-1e9,-1e9,-1e9];
+  for (let i = 0; i < tri.length; i++) { const c=i%3; if(tri[i]<lo[c]) lo[c]=tri[i]; if(tri[i]>hi[c]) hi[c]=tri[i]; }
+  box = { mid: lo.map((l,c)=>(l+hi[c])/2), k: 2/Math.hypot(...lo.map((l,c)=>hi[c]-l)) };
+  const s = Math.ceil((Math.max(hi[0]-lo[0], hi[1]-lo[1])/2 + 14)/10)*10, [x,y]=box.mid, z=lo[2]-.05;
+  upload(plate, new Float32Array([x-s,y-s,z, x+s,y-s,z, x+s,y+s,z, x-s,y-s,z, x+s,y+s,z, x-s,y+s,z]));
+  upload(buf, tri); count = tri.length/3;
+}
+const rgb = h => [1,3,5].map(i => parseInt(h.slice(i,i+2),16)/255);
+function draw() {
+  const r = Math.min(devicePixelRatio||1, 2), w = cv.clientWidth*r|0, h = cv.clientHeight*r|0;
+  if (cv.width!==w || cv.height!==h) { cv.width=w; cv.height=h; }
+  gl.viewport(0,0,w,h); gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  if (count) {
+    gl.uniform3fv(U.mid, box.mid); gl.uniform1f(U.k, box.k); gl.uniform1f(U.yaw, yaw); gl.uniform1f(U.asp, w/h);
+    gl.uniform3fv(U.col, rgb(color.hex));
+    for (const [b, n, isPlate] of [[plate,6,1],[buf,count,0]]) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, b);
+      ["p","n"].forEach((name,i) => { const l=gl.getAttribLocation(prog,name); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l,3,gl.FLOAT,false,24,i*12); });
+      gl.uniform1f(U.isPlate, isPlate); gl.drawArrays(gl.TRIANGLES, 0, n);
+    }
+  }
+  if (spin) yaw += .004;
+  requestAnimationFrame(draw);
+}
+async function loadModel(m) {
+  if (!gl) { $("hint").textContent = "This browser can't show the 3D preview. You can still order."; return; }
+  count = 0; $("hint").textContent = "Loading the preview";
+  try {
+    let tri;
+    if (m.file) { const r = await fetch(m.file); if (!r.ok) throw new Error(r.status); tri = readSTL(await r.arrayBuffer()); }
+    else tri = SHAPES.sample();
+    if (m !== model) return;
+    show(tri); $("hint").textContent = m.file ? HINT : "Color sample on a plain box, not the real model. Drag to turn it.";
+  } catch (e) { if (m === model) $("hint").textContent = "The preview for this one didn't load. You can still order it."; }
+}
+let lastX = null;
+cv.addEventListener("pointerdown", e => { lastX = e.clientX; spin = false; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener("pointermove", e => { if (lastX !== null) { yaw += (e.clientX-lastX)*.01; lastX = e.clientX; } });
+["pointerup","pointercancel"].forEach(t => cv.addEventListener(t, () => lastX = null));
+cv.addEventListener("keydown", e => { const d = {ArrowLeft:-.15, ArrowRight:.15}[e.key]; if (d) { spin = false; yaw += d; e.preventDefault(); } });
+
+/* ---------- form ---------- */
+document.title = $("title").textContent = SHOP.title;
+const el = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+const cost = (m, n) => m.price == null ? "Ask me" : "about $" + m.price*n;
+const qty = () => Math.max(1, Math.floor(+$("qty").value) || 1);
+function refresh() { $("colorName").textContent = color.name; $("price").textContent = cost(model, qty()); $("status").textContent = ""; }
+SHOP.models.forEach((m, i) => {
+  const input = el("input", { type:"radio", name:"model", className:"sr", checked:!i });
+  input.onchange = () => { model = m; refresh(); loadModel(m); };
+  $("models").append(el("label", { className:"model" }, input,
+    el("span", {}, el("b", { textContent:m.name }), el("small", { textContent:m.size }), ...(m.link ? [el("a", { href:m.link, target:"_blank", rel:"noopener", textContent:"See photos" })] : [])),
+    el("span", { textContent:cost(m, 1) }), el("span", { className:"dot" })));
+});
+SHOP.colors.forEach((c, i) => {
+  const input = el("input", { type:"radio", name:"color", className:"sr", checked:!i, ariaLabel:c.name });
+  input.onchange = () => { color = c; refresh(); };
+  const l = el("label", { className:"spool", title:c.name }, input);
+  l.style.setProperty("--c", c.hex); $("colors").append(l);
+});
+$("qty").oninput = refresh;
+$("order").onsubmit = async e => {
+  e.preventDefault();
+  const note = $("note").value.trim();
+  const text = `Print order from ${$("who").value.trim()}\n${qty()} x ${model.name}\nColor: ${color.name}\nRough price: ${model.price == null ? "to be confirmed" : "$" + model.price*qty()}` + (note ? `\nNote: ${note}` : "");
+  if (navigator.share && matchMedia("(pointer: coarse)").matches) {
+    try { await navigator.share({ text }); $("status").textContent = `Make sure it went to ${SHOP.orderTo}. That's how the order arrives.`; return; }
+    catch (err) { if (err.name === "AbortError") return; }
+  }
+  try { await navigator.clipboard.writeText(text); $("status").textContent = `Order copied. Paste it in a message to ${SHOP.orderTo}.`; }
+  catch { $("status").textContent = `Copy this and send it to ${SHOP.orderTo}:\n\n${text}`; }
+};
+refresh(); loadModel(model); if (gl) draw();
+</script>
+</body>
+</html>
