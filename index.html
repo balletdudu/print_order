@@ -177,7 +177,7 @@ button:hover { background:#183F9A; }
     </div>
     <label class="label" for="note">Anything else?</label>
     <textarea id="note" rows="2"></textarea>
-    <div class="total"><span>Rough price</span><strong id="price"></strong></div>
+    <div class="total"><span>Rough estimate</span><strong id="price"></strong></div>
     <button type="submit" id="send">Send order</button>
     <p id="status" role="status"></p>
   </form>
@@ -451,7 +451,7 @@ $("qty").oninput = refresh;
 $("order").onsubmit = async e => {
   e.preventDefault();
   const note = $("note").value.trim();
-  const text = `Print order from ${$("who").value.trim()}\n${qty()} x ${model.name}\nColors:\n${colorText()}\nRough price: ${cost(model, qty())}` + (note ? `\nNote: ${note}` : "");
+  const text = `Print order from ${$("who").value.trim()}\n${qty()} x ${model.name}\nColors:\n${colorText()}\nRough estimate: ${cost(model, qty())}` + (note ? `\nNote: ${note}` : "");
   if (link) {
     const btn = $("send");
     btn.disabled = true; btn.textContent = "Sending";
