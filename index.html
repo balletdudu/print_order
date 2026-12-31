@@ -16,17 +16,42 @@
             Only upload files you designed or are allowed to share.
             With no file, the page shows a plain box as a color sample.
      link:  page with photos of the model (optional)
-     price: rough price in dollars, 0 for a gift, or null to show "Ask me"
+     Prices are not set here. They come from the Prices tab in your Google Sheet,
+     and the name there has to match the name here.
+     pictures and parts: for models shown as pictures, with a color for each part.
    COLORS: only list what you have right now. Delete a line when you run out.
    ============================================================ */
 const SHOP = {
   title: "Belly's print shelf",
   orderTo: "Belly",
-  sheetUrl: "https://script.google.com/macros/s/AKfycbyB3fu_MJNfLOECJ8y8hrmtr4SH5gtjAcfvvwEI7mjmpYcnPmAzRIiq_EPkEnK0xTzb/exec",   // the Google web app link goes between the quotes
+  maxColors: 4,   // most different colors in one print
   models: [
-    { name: "Card shuffler, regular", price: 0, size: "Holds about 80 sleeved or 160 unsleeved cards", link: "https://makerworld.com/en/models/497170-card-shuffler" },
-    { name: "Card shuffler, tall",    price: 0, size: "Holds about 120 sleeved cards", link: "https://makerworld.com/en/models/497170-card-shuffler" }
+    { name: "Card shuffler, regular", size: "Holds about 80 sleeved or 160 unsleeved cards",
+      link: "https://makerworld.com/en/models/497170-card-shuffler", pictures: "shuffler.bin", parts: "shuffler" },
+    { name: "Card shuffler, tall", size: "Holds about 120 sleeved cards",
+      link: "https://makerworld.com/en/models/497170-card-shuffler", pictures: "shuffler.bin", parts: "shuffler",
+      hint: "Pictures show the regular size. " }
   ],
+  // Part number in the pictures, name, starting color
+  parts: {
+    shuffler: [
+      [1,  "Word SHUFFLE",  "Gold"],
+      [2,  "Front panel",   "Matte Dark Blue"],
+      [3,  "Back panel",    "Matte Dark Blue"],
+      [4,  "Middle body",   "Matte Dark Blue"],
+      [5,  "Top walls",     "Matte Dark Blue"],
+      [6,  "Side supports", "Matte Dark Blue"],
+      [7,  "Side trays",    "Matte Latte Brown"],
+      [8,  "Drawer",        "Matte Latte Brown"],
+      [9,  "Drawer knob",   "Gold"],
+      [10, "Card weights",  "Matte Latte Brown"],
+      [11, "Weight knobs",  "Gold"],
+      [12, "Gears",         "Gold"],
+      [13, "Gear cover",    "Matte Dark Blue"],
+      [14, "Crank arm",     "Matte Dark Blue"],
+      [15, "Crank knob",    "Gold"]
+    ]
+  },
   colors: [
     { name: "Matte Ivory White", hex: "#FFFFFF" },
     { name: "Matte Bone White", hex: "#CBC6B8" },
@@ -70,6 +95,7 @@ const SHOP = {
 };
 /* ===================== END OF EDIT PART ===================== */
 </script>
+<script src="link.js"></script>
 
 <style>
 :root { --bg:#DDE4EA; --panel:#F7F9FB; --ink:#1C2A3A; --soft:#526174; --line:#B4C0CC; --go:#1F4FBF; }
@@ -104,6 +130,17 @@ legend, .label { padding:0; margin-bottom:10px; font-weight:700; display:block; 
 .model:has(input:focus-visible), .spool:has(input:focus-visible), button:focus-visible, canvas:focus-visible, input:focus-visible, textarea:focus-visible { outline:3px solid var(--go); outline-offset:3px; }
 #colorName { font-weight:400; color:var(--soft); }
 
+.parts { display:flex; flex-wrap:wrap; gap:8px; }
+.part { display:flex; align-items:center; gap:8px; border:1px solid #7F8D9C; border-radius:4px; padding:8px 11px 8px 8px; font-size:16px; background:#fff; cursor:pointer; }
+.part i { width:20px; height:20px; border-radius:50%; background:var(--c); box-shadow:inset 0 0 0 1px #1c2a3a55; }
+.part:has(input:checked) { border-color:var(--go); box-shadow:inset 0 0 0 2px var(--go); }
+.part:has(input:focus-visible) { outline:3px solid var(--go); outline-offset:3px; }
+.spool.off { opacity:.28; }
+.tip { margin:0 0 10px; font-size:15px; color:var(--soft); }
+#limit { margin:14px 0 0; }
+button.plain { width:auto; background:none; color:var(--go); font-size:16px; font-weight:500; padding:8px 0; display:block; text-align:left; text-decoration:underline; }
+button.plain:hover { background:none; color:#183F9A; }
+[hidden] { display:none !important; }
 .row { display:grid; grid-template-columns:1fr 96px; gap:16px; margin-bottom:18px; }
 input[type=text], input[type=number], textarea { width:100%; font:inherit; color:inherit; background:#fff; border:1px solid #7F8D9C; border-radius:4px; padding:11px 12px; }
 .total { display:flex; justify-content:space-between; align-items:baseline; margin:26px 0 16px; }
@@ -114,7 +151,8 @@ button:hover { background:#183F9A; }
 #status { margin:14px 0 0; white-space:pre-line; }
 @media (max-width:820px) {
   main { display:block; }
-  .stage { position:relative; height:52vh; min-height:320px; }
+  .stage { z-index:2; height:42vh; min-height:230px; background:var(--bg); }
+  .hint { font-size:13px; }
   form { padding:28px 20px 40px; }
   .hint { left:20px; bottom:12px; }
 }
@@ -129,7 +167,10 @@ button:hover { background:#183F9A; }
   <form id="order">
     <h1 id="title"></h1>
     <fieldset><legend>Pick a model</legend><div id="models"></div></fieldset>
-    <fieldset><legend>Pick a color: <span id="colorName"></span></legend><div class="spools" id="colors"></div></fieldset>
+    <fieldset id="partBox" hidden><legend>Pick a part</legend>
+      <p class="tip">Tap it here or on the picture.</p><div class="parts" id="parts"></div></fieldset>
+    <fieldset><legend><span id="colorFor">Pick a color</span>: <span id="colorName"></span></legend><div class="spools" id="colors"></div>
+      <p class="tip" id="limit" role="status"></p><button type="button" class="plain" id="swap" hidden></button><button type="button" class="plain" id="all" hidden>Use this color for every part</button></fieldset>
     <div class="row">
       <div><label class="label" for="who">Your name</label><input id="who" type="text" autocomplete="given-name" required></div>
       <div><label class="label" for="qty">How many</label><input id="qty" type="number" min="1" max="20" value="1" required></div>
@@ -137,7 +178,7 @@ button:hover { background:#183F9A; }
     <label class="label" for="note">Anything else?</label>
     <textarea id="note" rows="2"></textarea>
     <div class="total"><span>Rough price</span><strong id="price"></strong></div>
-    <button type="submit">Send order</button>
+    <button type="submit" id="send">Send order</button>
     <p id="status" role="status"></p>
   </form>
 </main>
@@ -145,7 +186,15 @@ button:hover { background:#183F9A; }
 <script>
 const $ = id => document.getElementById(id);
 const HINT = "Drag to turn it. Each square is 1 cm.";
-let model = SHOP.models[0], color = SHOP.colors[0];
+const byName = n => SHOP.colors.find(c => c.name === n) || SHOP.colors[0];
+let model = SHOP.models[0], color = SHOP.colors[0], part = null, picks = {}, prices = null;
+const partsOf = m => SHOP.parts[m.parts] || null;
+const used = () => [...new Set(Object.values(picks))];
+function canUse(c) {
+  if (!partsOf(model) || used().includes(c)) return true;
+  const rest = new Set(Object.entries(picks).filter(([id]) => +id !== part).map(([, v]) => v));
+  return rest.size < SHOP.maxColors;
+}
 
 /* ---------- 3D shapes: [x,y,z,...] triangles in mm ---------- */
 // Hollow round-ish shape. radius(angle, 0..1 height) gives the outer wall.
@@ -224,12 +273,74 @@ function show(tri) {
   upload(plate, new Float32Array([x-s,y-s,z, x+s,y-s,z, x+s,y+s,z, x-s,y-s,z, x+s,y+s,z, x-s,y+s,z]));
   upload(buf, tri); count = tri.length/3;
 }
+/* ---------- picture viewer: shading and part numbers, colored live ---------- */
+let pics = null, frame = 3, picProg, picU, quad, texS, texI, texP, flash = 0, shown = "";
+const packs = {};
+if (gl) {
+  picProg = gl.createProgram();
+  const add = (t, src) => { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s)); gl.attachShader(picProg, s); };
+  add(gl.VERTEX_SHADER, `attribute vec2 a; uniform vec2 fit; varying vec2 uv; void main(){ uv=vec2(a.x,-a.y)*.5+.5; gl_Position=vec4(a*fit,0.,1.); }`);
+  add(gl.FRAGMENT_SHADER, `precision highp float; varying vec2 uv; uniform sampler2D S, I, P; uniform vec2 px; uniform float sel, flash;
+    void main(){ vec3 sum=vec3(0.);
+      for(int y=0;y<3;y++) for(int x=0;x<3;x++){ vec2 t=uv+(vec2(float(x),float(y))-1.)*px/3.;
+        float id=floor(texture2D(I,t).r*255./16.+.5), s=texture2D(S,t).r; vec3 c=texture2D(P,vec2((id+.5)/16.,.5)).rgb;
+        c = id<.5 ? c*s : c*s*1.06+pow(s,3.)*.05+.012;
+        if(abs(id-sel)<.5) c=mix(c,vec3(.35,.6,1.),flash*.6);
+        sum+=c; }
+      gl_FragColor=vec4(sum/9.,1.); }`);
+  gl.linkProgram(picProg);
+  picU = Object.fromEntries(["fit","S","I","P","px","sel","flash"].map(n => [n, gl.getUniformLocation(picProg, n)]));
+  quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,1,-1,-1,1,1,1]), gl.STATIC_DRAW);
+  [texS, texI, texP] = [gl.LINEAR, gl.NEAREST, gl.NEAREST].map(f => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER,f],[gl.TEXTURE_MAG_FILTER,f],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); return t; });
+  gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
+}
+const decode = blob => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = URL.createObjectURL(blob); });
+function loadPack(url) {
+  return packs[url] ||= (async () => {
+    const res = await fetch(url); if (!res.ok) throw new Error(res.status);
+    const buf = await res.arrayBuffer(), n = new DataView(buf).getUint32(0, true);
+    const head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n)));
+    let at = 4 + n; const blobs = head.sizes.map(z => new Blob([buf.slice(at, at += z)], { type:"image/webp" }));
+    const imgs = await Promise.all(blobs.map(decode));
+    return { w:head.w, h:head.h, n:imgs.length/2, shade:i => imgs[i*2], ids:i => imgs[i*2+1] };
+  })().catch(e => { delete packs[url]; throw e; });
+}
+const fitTo = (w, h) => { const k = Math.min(w/pics.w, h/pics.h); return [pics.w*k/w, pics.h*k/h]; };
+function drawPics(w, h) {
+  gl.useProgram(picProg); gl.disable(gl.DEPTH_TEST);
+  const f = ((Math.round(frame) % pics.n) + pics.n) % pics.n;
+  const put = (unit, tex) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, tex); };
+  put(0, texS); if (shown !== f) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, pics.shade(f));
+  put(1, texI); if (shown !== f) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, pics.ids(f));
+  shown = f;
+  const pal = new Uint8Array(64).fill(255); pal.set([221,228,234]);
+  for (const [id, c] of Object.entries(picks)) pal.set(rgb(c.hex).map(v => v*255), id*4);
+  put(2, texP); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 16, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, pal);
+  const fit = fitTo(w, h);
+  gl.uniform2fv(picU.fit, fit); gl.uniform2f(picU.px, 1/(w*fit[0]), 1/(h*fit[1]));
+  gl.uniform1i(picU.S, 0); gl.uniform1i(picU.I, 1); gl.uniform1i(picU.P, 2);
+  gl.uniform1f(picU.sel, part || -1); gl.uniform1f(picU.flash, Math.max(0, 1 - (performance.now() - flash)/700));
+  gl.bindBuffer(gl.ARRAY_BUFFER, quad); const a = gl.getAttribLocation(picProg, "a");
+  gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  gl.enable(gl.DEPTH_TEST); gl.useProgram(prog);
+}
+const spot = document.createElement("canvas").getContext("2d", { willReadFrequently:true });
+function partAt(e) {
+  const b = cv.getBoundingClientRect(), fit = fitTo(b.width, b.height);
+  const x = ((e.clientX-b.left)/b.width - .5)/fit[0] + .5, y = ((e.clientY-b.top)/b.height - .5)/fit[1] + .5;
+  if (x<0 || y<0 || x>1 || y>1) return 0;
+  spot.canvas.width = spot.canvas.height = 1; spot.drawImage(pics.ids(shown), -Math.floor(x*pics.w), -Math.floor(y*pics.h));
+  return Math.round(spot.getImageData(0,0,1,1).data[0]/16);
+}
 const rgb = h => [1,3,5].map(i => parseInt(h.slice(i,i+2),16)/255);
 function draw() {
   const r = Math.min(devicePixelRatio||1, 2), w = cv.clientWidth*r|0, h = cv.clientHeight*r|0;
   if (cv.width!==w || cv.height!==h) { cv.width=w; cv.height=h; }
   gl.viewport(0,0,w,h); gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-  if (count) {
+  if (pics) drawPics(w, h);
+  else if (count) {
     gl.uniform3fv(U.mid, box.mid); gl.uniform1f(U.k, box.k); gl.uniform1f(U.yaw, yaw); gl.uniform1f(U.asp, w/h);
     gl.uniform3fv(U.col, rgb(color.hex));
     for (const [b, n, isPlate] of [[plate,6,1],[buf,count,0]]) {
@@ -238,13 +349,15 @@ function draw() {
       gl.uniform1f(U.isPlate, isPlate); gl.drawArrays(gl.TRIANGLES, 0, n);
     }
   }
-  if (spin) yaw += .004;
+  if (spin && !pics) yaw += .004;
   requestAnimationFrame(draw);
 }
 async function loadModel(m) {
   if (!gl) { $("hint").textContent = "This browser can't show the 3D preview. You can still order."; return; }
-  count = 0; $("hint").textContent = "Loading the preview";
+  if (m.pictures && pics && pics.url === m.pictures) { $("hint").textContent = (m.hint || "") + "Drag to turn it."; return; }
+  count = 0; pics = null; $("hint").textContent = "Loading the preview";
   try {
+    if (m.pictures) { const p = await loadPack(m.pictures); if (m !== model) return; p.url = m.pictures; shown = ""; pics = p; $("hint").textContent = (m.hint || "") + "Drag to turn it."; return; }
     let tri;
     if (m.file) { const r = await fetch(m.file); if (!r.ok) throw new Error(r.status); tri = readSTL(await r.arrayBuffer()); }
     else tri = SHAPES.sample();
@@ -252,28 +365,68 @@ async function loadModel(m) {
     show(tri); $("hint").textContent = m.file ? HINT : "Color sample on a plain box, not the real model. Drag to turn it.";
   } catch (e) { if (m === model) $("hint").textContent = "The preview for this one didn't load. You can still order it."; }
 }
-let lastX = null;
-cv.addEventListener("pointerdown", e => { lastX = e.clientX; spin = false; cv.setPointerCapture(e.pointerId); });
-cv.addEventListener("pointermove", e => { if (lastX !== null) { yaw += (e.clientX-lastX)*.01; lastX = e.clientX; } });
+let lastX = null, moved = 0;
+const turn = d => { spin = false; if (pics) frame -= d*4.5; else yaw += d; };
+cv.addEventListener("pointerdown", e => { lastX = e.clientX; moved = 0; spin = false; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener("pointermove", e => { if (lastX !== null) { turn((e.clientX-lastX)*.01); moved += Math.abs(e.clientX-lastX); lastX = e.clientX; } });
+cv.addEventListener("pointerup", e => { if (pics && lastX !== null && moved < 6) { const id = partAt(e); if (id && picks[id]) choosePart(id); } });
 ["pointerup","pointercancel"].forEach(t => cv.addEventListener(t, () => lastX = null));
-cv.addEventListener("keydown", e => { const d = {ArrowLeft:-.15, ArrowRight:.15}[e.key]; if (d) { spin = false; yaw += d; e.preventDefault(); } });
+cv.addEventListener("keydown", e => { const d = {ArrowLeft:-.15, ArrowRight:.15}[e.key]; if (d) { turn(pics ? Math.sign(d)*.2223 : d); e.preventDefault(); } });
 
 /* ---------- form ---------- */
 document.title = $("title").textContent = SHOP.title;
 const el = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
-const cost = (m, n) => m.price == null ? "Ask me" : m.price === 0 ? "A gift" : "about $" + m.price*n;
+const same = t => String(t).trim().toLowerCase();
+const cost = (m, n) => {
+  if (prices === null) return "Checking";
+  const p = prices[same(m.name)];
+  return p == null ? "Ask me" : p === 0 ? "A gift" : "about $" + (p*n).toFixed(2).replace(".00", "");
+};
 const qty = () => Math.max(1, Math.floor(+$("qty").value) || 1);
-function refresh() { $("colorName").textContent = color.name; $("price").textContent = cost(model, qty()); $("status").textContent = ""; }
+function refresh() {
+  const list = partsOf(model);
+  if (list) color = picks[part];
+  $("colorName").textContent = color.name;
+  $("colorFor").textContent = list ? list.find(p => p[0] === part)[1] : "Pick a color";
+  $("price").textContent = cost(model, qty()); $("status").textContent = "";
+  document.querySelectorAll(".model .cost").forEach((e, i) => e.textContent = cost(SHOP.models[i], 1));
+  document.querySelectorAll(".spool").forEach((l, i) => { l.classList.toggle("off", !canUse(SHOP.colors[i])); l.firstChild.checked = SHOP.colors[i] === color; });
+  document.querySelectorAll(".part").forEach(l => { const id = +l.dataset.id; l.style.setProperty("--c", picks[id].hex); l.firstChild.checked = id === part; });
+  $("limit").textContent = list ? `${used().length} of ${SHOP.maxColors} colors used` : "";
+  $("swap").hidden = true;
+  $("partBox").hidden = $("all").hidden = !list;
+}
+function choosePart(id) { part = id; flash = performance.now(); refresh(); }
+function chooseColor(c) {
+  if (!canUse(c)) { refresh(); $("limit").textContent = `${SHOP.maxColors} colors is the most for one print. Pick one you already used: ${used().map(u => u.name).join(", ")}.`;
+    const old = picks[part]; $("swap").hidden = false; $("swap").textContent = `Change all ${old.name} parts to ${c.name}`;
+    $("swap").onclick = () => { for (const id in picks) if (picks[id] === old) picks[id] = c; refresh(); }; return; }
+  color = c; if (partsOf(model)) picks[part] = c; refresh();
+}
+function setupParts() {
+  const list = partsOf(model); $("parts").replaceChildren(); 
+  if (!list) { picks = {}; part = null; return; }
+  if (!list.every(p => picks[p[0]])) { picks = Object.fromEntries(list.map(p => [p[0], byName(p[2])])); part = list[0][0]; }
+  for (const [id, name] of list) {
+    const input = el("input", { type:"radio", name:"part", className:"sr" }); input.onchange = () => choosePart(id);
+    const l = el("label", { className:"part" }, input, el("i", {}), name); l.dataset.id = id; $("parts").append(l);
+  }
+}
+function colorText() {
+  const list = partsOf(model); if (!list) return color.name;
+  return used().map(c => `${c.name}: ${list.filter(p => picks[p[0]] === c).map(p => p[1]).join(", ")}`).join("\n");
+}
+$("all").onclick = () => { for (const id in picks) picks[id] = color; refresh(); };
 SHOP.models.forEach((m, i) => {
   const input = el("input", { type:"radio", name:"model", className:"sr", checked:!i });
-  input.onchange = () => { model = m; refresh(); loadModel(m); };
+  input.onchange = () => { model = m; setupParts(); refresh(); loadModel(m); };
   $("models").append(el("label", { className:"model" }, input,
     el("span", {}, el("b", { textContent:m.name }), el("small", { textContent:m.size }), ...(m.link ? [el("a", { href:m.link, target:"_blank", rel:"noopener", textContent:"See photos" })] : [])),
-    el("span", { textContent:cost(m, 1) }), el("span", { className:"dot" })));
+    el("span", { className:"cost" }), el("span", { className:"dot" })));
 });
 SHOP.colors.forEach((c, i) => {
-  const input = el("input", { type:"radio", name:"color", className:"sr", checked:!i, ariaLabel:c.name });
-  input.onchange = () => { color = c; refresh(); };
+  const input = el("input", { type:"radio", name:"color", className:"sr", ariaLabel:c.name });
+  input.onchange = () => chooseColor(c);
   const l = el("label", { className:"spool", title:c.name }, input);
   l.style.setProperty("--c", c.hex); $("colors").append(l);
 });
@@ -281,18 +434,18 @@ $("qty").oninput = refresh;
 $("order").onsubmit = async e => {
   e.preventDefault();
   const note = $("note").value.trim();
-  const text = `Print order from ${$("who").value.trim()}\n${qty()} x ${model.name}\nColor: ${color.name}\nRough price: ${cost(model, qty())}` + (note ? `\nNote: ${note}` : "");
-  if (SHOP.sheetUrl) {
-    const btn = e.target.querySelector("button");
+  const text = `Print order from ${$("who").value.trim()}\n${qty()} x ${model.name}\nColors:\n${colorText()}\nRough price: ${cost(model, qty())}` + (note ? `\nNote: ${note}` : "");
+  if (link) {
+    const btn = $("send");
     btn.disabled = true; btn.textContent = "Sending";
     let sent = false;
     try {
-      const res = await fetch(SHOP.sheetUrl, { method: "POST", body: new URLSearchParams({
-        name: $("who").value.trim(), model: model.name, color: color.name, qty: qty(), price: cost(model, qty()), note }) });
+      const res = await fetch(link, { method: "POST", body: new URLSearchParams({
+        name: $("who").value.trim(), model: model.name, color: colorText(), qty: qty(), price: cost(model, qty()), note }) });
       sent = (await res.json()).ok === true;
     } catch (err) {}
     btn.disabled = false; btn.textContent = "Send order";
-    if (sent) { $("note").value = ""; $("status").textContent = `Order sent. ${SHOP.orderTo} has it: ${qty()} x ${model.name} in ${color.name}.`; }
+    if (sent) { $("note").value = ""; $("status").textContent = `Order sent. ${SHOP.orderTo} has it: ${qty()} x ${model.name}.`; }
     else $("status").textContent = `The order may not have gone through. Copy this and send it to ${SHOP.orderTo}:\n\n${text}`;
     return;
   }
@@ -303,7 +456,16 @@ $("order").onsubmit = async e => {
   try { await navigator.clipboard.writeText(text); $("status").textContent = `Order copied. Paste it in a message to ${SHOP.orderTo}.`; }
   catch { $("status").textContent = `Copy this and send it to ${SHOP.orderTo}:\n\n${text}`; }
 };
-refresh(); loadModel(model); if (gl) draw();
+const link = typeof SHEET_URL === "string" ? SHEET_URL.trim() : "";
+setupParts(); refresh(); loadModel(model); if (gl) draw();
+(async () => {
+  let got = {};
+  try {
+    if (link) for (const p of (await (await fetch(link)).json()).prices)
+      if (p.price !== "" && !isNaN(p.price)) got[same(p.model)] = +p.price;
+  } catch (err) {}
+  prices = got; refresh();
+})();
 </script>
 </body>
 </html>
