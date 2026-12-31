@@ -24,7 +24,7 @@
 const SHOP = {
   title: "Belly's print shelf",
   orderTo: "Belly",
-  maxColors: 4,   // most different colors in one print, unless a model has its own maxColors
+  maxColors: 4,   // most different colors in one print, unless a model has its own maxColors (0 means no limit)
   models: [
     { name: "Card shuffler, regular", size: "Holds about 80 sleeved or 160 unsleeved cards",
       link: "https://makerworld.com/en/models/497170-card-shuffler", pictures: "shuffler.bin", parts: "shuffler" },
@@ -34,7 +34,11 @@ const SHOP = {
     { name: "Twist base planter", size: "Pot and tray, in the size you want",
       pictures: "planter.bin", parts: "planter", maxColors: 2,
       // Everything scales together. opening, width and height are the sizes in the 3MF, in cm.
-      resize: { opening: 23.3, width: 24.4, height: 22, min: 8, max: 23.5 } }
+      resize: { opening: 23.3, width: 24.4, height: 22, min: 8, max: 23.5 } },
+    { name: "Dowel planter", size: "15.6 cm wide, 14.6 cm tall, hangs on a 1 inch dowel",
+      pictures: "dowel.bin", parts: "dowel", maxColors: 0, view: 14, hint: "The drip tray goes inside the pot. " },
+    { name: "Standalone planter", size: "15.6 cm wide, 14.6 cm tall",
+      pictures: "standalone.bin", parts: "standalone", maxColors: 0, hint: "The drip tray goes inside the pot. " }
   ],
   // Part number in the pictures, name, starting color
   parts: {
@@ -58,6 +62,18 @@ const SHOP = {
     planter: [
       [1, "Pot",  "Matte Terracotta"],
       [2, "Tray", "Matte Desert Tan"]
+    ],
+    dowel: [
+      [1, "Outer pot",  "Matte Terracotta"],
+      [2, "Inner pot",  "Matte Desert Tan"],
+      [3, "Drip tray",  "Matte Desert Tan"],
+      [4, "Dowel mount", "Matte Terracotta"],
+      [5, "Set screw",  "Matte Terracotta"]
+    ],
+    standalone: [
+      [1, "Outer pot", "Matte Terracotta"],
+      [2, "Inner pot", "Matte Desert Tan"],
+      [3, "Drip tray", "Matte Desert Tan"]
     ]
   },
   colors: [
@@ -228,7 +244,7 @@ const HINT = "Drag to turn it. Each square is 1 cm.";
 const byName = n => SHOP.colors.find(c => c.name === n) || SHOP.colors[0];
 let model = SHOP.models[0], color = SHOP.colors[0], part = null, picks = {}, prices = null;
 const partsOf = m => SHOP.parts[m.parts] || null;
-const maxColors = () => model.maxColors || SHOP.maxColors;
+const maxColors = () => model.maxColors === 0 ? Infinity : model.maxColors || SHOP.maxColors;
 const saved = {};   // colors picked so far, kept separately for each set of parts
 const used = () => [...new Set(Object.values(picks))];
 function canUse(c) {
@@ -381,7 +397,7 @@ const START = { frame, yaw };
 function snapshot() {
   if (!gl || !(pics || count)) return "";
   const now = { frame, yaw };
-  frame = START.frame; yaw = START.yaw; flash = -1e4;
+  frame = model.view ?? START.frame; yaw = START.yaw; flash = -1e4;
   cv.width = 800; cv.height = 640; paint(800, 640, [.867,.894,.918,1]);
   const url = cv.toDataURL("image/jpeg", .85);
   frame = now.frame; yaw = now.yaw; return url;
@@ -411,7 +427,7 @@ async function loadModel(m) {
   if (m.pictures && pics && pics.url === m.pictures) { $("hint").textContent = (m.hint || "") + "Drag to turn it."; return; }
   count = 0; pics = null; $("hint").textContent = "Loading the preview";
   try {
-    if (m.pictures) { const p = await loadPack(m.pictures); if (m !== model) return; p.url = m.pictures; shown = ""; pics = p; $("hint").textContent = (m.hint || "") + "Drag to turn it."; return; }
+    if (m.pictures) { const p = await loadPack(m.pictures); if (m !== model) return; p.url = m.pictures; shown = ""; pics = p; frame = m.view ?? START.frame; $("hint").textContent = (m.hint || "") + "Drag to turn it."; return; }
     let tri;
     if (m.file) { const r = await fetch(m.file); if (!r.ok) throw new Error(r.status); tri = readSTL(await r.arrayBuffer()); }
     else tri = SHAPES.sample();
@@ -446,7 +462,7 @@ function refresh() {
   document.querySelectorAll(".model .cost").forEach((e, i) => e.textContent = cost(SHOP.models[i], 1));
   document.querySelectorAll(".spool").forEach((l, i) => { l.classList.toggle("off", !canUse(SHOP.colors[i])); l.firstChild.checked = SHOP.colors[i] === color; });
   document.querySelectorAll(".part").forEach(l => { const id = +l.dataset.id; l.style.setProperty("--c", picks[id].hex); l.firstChild.checked = id === part; });
-  $("limit").textContent = list ? `${used().length} of ${maxColors()} colors used` : "";
+  $("limit").textContent = list && maxColors() < Infinity ? `${used().length} of ${maxColors()} colors used` : "";
   $("swap").hidden = true;
   $("partBox").hidden = $("all").hidden = !list;
 }
