@@ -393,7 +393,7 @@ const same = t => String(t).trim().toLowerCase();
 const cost = (m, n) => {
   if (prices === null) return "Checking";
   const p = prices[same(m.name)];
-  return p == null ? "Ask me" : p === 0 ? "A gift" : "about $" + (p*n).toFixed(2).replace(".00", "");
+  return p == null ? "Ask me" : p === 0 ? "A gift" : "about " + (p*n).toFixed(2).replace(".00", "");
 };
 const qty = () => Math.max(1, Math.floor(+$("qty").value) || 1);
 function refresh() {
