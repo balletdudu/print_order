@@ -36,85 +36,114 @@ const SHOP = {
       // Everything scales together. opening, width and height are the sizes in the 3MF, in cm.
       resize: { opening: 23.3, width: 24.4, height: 22, min: 8, max: 23.5 } },
     { name: "Dowel planter", size: "15.6 cm wide, 14.6 cm tall, hangs on a 1 inch dowel",
-      pictures: "dowel.bin", parts: "dowel", maxColors: 0, view: 14, hint: "The drip tray goes inside the pot. " },
+      pictures: "dowel.bin", parts: "dowel", maxColors: 0, view: 13,
+      fixed: { 15: "#D6B482" },   // the wooden dowel, not printed
+      hint: "The drip tray goes inside the pot. Your dowel can be longer. " },
     { name: "Standalone planter", size: "15.6 cm wide, 14.6 cm tall",
       pictures: "standalone.bin", parts: "standalone", maxColors: 0, hint: "The drip tray goes inside the pot. " }
   ],
-  // Part number in the pictures, name, starting color
+  // Part number in the pictures, name, starting color (material and color name together)
   parts: {
     shuffler: [
-      [1,  "Word SHUFFLE",  "Gold"],
-      [2,  "Front panel",   "Matte Dark Blue"],
-      [3,  "Back panel",    "Matte Dark Blue"],
-      [4,  "Middle body",   "Matte Dark Blue"],
-      [5,  "Top walls",     "Matte Dark Blue"],
-      [6,  "Side supports", "Matte Dark Blue"],
-      [7,  "Side trays",    "Matte Latte Brown"],
-      [8,  "Drawer",        "Matte Latte Brown"],
-      [9,  "Drawer knob",   "Gold"],
-      [10, "Card weights",  "Matte Latte Brown"],
-      [11, "Weight knobs",  "Gold"],
-      [12, "Gears",         "Gold"],
-      [13, "Gear cover",    "Matte Dark Blue"],
-      [14, "Crank arm",     "Matte Dark Blue"],
-      [15, "Crank knob",    "Gold"]
+      [1,  "Word SHUFFLE",  "PLA Basic Dark Gray"],
+      [2,  "Front panel",   "PLA Basic Dark Gray"],
+      [3,  "Back panel",    "PLA Basic Dark Gray"],
+      [4,  "Middle body",   "PLA Basic Dark Gray"],
+      [5,  "Top walls",     "PLA Basic Dark Gray"],
+      [6,  "Side supports", "PLA Basic Dark Gray"],
+      [7,  "Side trays",    "PLA Basic Gold"],
+      [8,  "Drawer",        "PLA Basic Light Gray"],
+      [9,  "Drawer knob",   "PLA Basic Gold"],
+      [10, "Card weights",  "PLA Basic Light Gray"],
+      [11, "Weight knobs",  "PLA Basic Gold"],
+      [12, "Gears",         "PLA Basic Gold"],
+      [13, "Gear cover",    "PLA Basic Dark Gray"],
+      [14, "Crank arm",     "PLA Basic Dark Gray"],
+      [15, "Crank knob",    "PLA Basic Dark Gray"]
     ],
     planter: [
-      [1, "Pot",  "Matte Terracotta"],
-      [2, "Tray", "Matte Desert Tan"]
+      [1, "Pot",  "PLA Matte Latte Brown"],
+      [2, "Tray", "PLA Basic Light Gray"]
     ],
     dowel: [
-      [1, "Outer pot",  "Matte Terracotta"],
-      [2, "Inner pot",  "Matte Desert Tan"],
-      [3, "Drip tray",  "Matte Desert Tan"],
-      [4, "Dowel mount", "Matte Terracotta"],
-      [5, "Set screw",  "Matte Terracotta"]
+      [1, "Outer pot",  "PLA Matte Latte Brown"],
+      [2, "Inner pot",  "PLA Matte Ivory White"],
+      [3, "Drip tray",  "PLA Matte Latte Brown"],
+      [4, "Pot mount",  "PLA Matte Latte Brown"],   // includes its knob
+      [6, "Dowel mount, top",    "PLA Matte Latte Brown"],
+      [7, "Dowel mount, bottom", "PLA Matte Latte Brown"]
     ],
     standalone: [
-      [1, "Outer pot", "Matte Terracotta"],
-      [2, "Inner pot", "Matte Desert Tan"],
-      [3, "Drip tray", "Matte Desert Tan"]
+      [1, "Outer pot", "PLA Matte Latte Brown"],
+      [2, "Inner pot", "PLA Matte Ivory White"],
+      [3, "Drip tray", "PLA Matte Latte Brown"]
     ]
   },
+  // One section for each of these on the Colors tab
+  materials: [
+    { name: "PLA",  about: "Best for indoor use. It can soften in a hot car or strong sun." },
+    { name: "PETG", about: "Tougher and handles heat better, so pick this for outdoor use." },
+    { name: "TPU",  about: "Soft and bendy, like rubber." }
+  ],
   colors: [
-    { name: "Matte Ivory White", hex: "#FFFFFF" },
-    { name: "Matte Bone White", hex: "#CBC6B8" },
-    { name: "Marble", hex: "#D5DFE7" },
-    { name: "Light Gray", hex: "#D1D3D5" },
-    { name: "Matte Ash Gray", hex: "#9B9EA0" },
-    { name: "Dark Gray", hex: "#545454" },
-    { name: "Matte Black", hex: "#090909" },
-    { name: "Matte Ruby Red", hex: "#BB2C2E" },
-    { name: "Matte Scarlet Red", hex: "#DE4343" },
-    { name: "Pink", hex: "#F55A74" },
-    { name: "Matte Sakura Pink", hex: "#E8AFCF" },
-    { name: "Pumpkin Orange", hex: "#FF9016" },
-    { name: "Matte Lemon Yellow", hex: "#F7D959" },
-    { name: "Matte Sunshine Yellow", hex: "#F9E069" },
-    { name: "Gold", hex: "#E4BD68" },
-    { name: "Bright Green", hex: "#BECF00" },
-    { name: "Matte Apple Green", hex: "#C2E189" },
-    { name: "Green", hex: "#00AE42" },
-    { name: "Mistletoe Green", hex: "#3F8E43" },
-    { name: "Olive Green", hex: "#97A014" },
-    { name: "Matte Dark Green", hex: "#68724D" },
-    { name: "Turquoise", hex: "#00B1B7" },
-    { name: "Grey Blue", hex: "#81BAC1" },
-    { name: "Matte Ice Blue", hex: "#A3D8E1" },
-    { name: "Cyan", hex: "#0086D6" },
-    { name: "Matte Marine Blue", hex: "#0078BF" },
-    { name: "Blue", hex: "#0A2989" },
-    { name: "Matte Navy Blue", hex: "#2C3662" },
-    { name: "Matte Dark Blue", hex: "#042F56" },
-    { name: "Purple", hex: "#5E43B7" },
-    { name: "Matte Lilac Purple", hex: "#AE96D4" },
-    { name: "Matte Desert Tan", hex: "#E8DBB7" },
-    { name: "Matte Latte Brown", hex: "#D3B7A7" },
-    { name: "Matte Wood", hex: "#CAAC78" },
-    { name: "Matte Terracotta", hex: "#B15533" },
-    { name: "Brown", hex: "#9D432C" },
-    { name: "Cocoa Brown", hex: "#6F5034" },
-    { name: "Matte Chocolate", hex: "#503529" }
+    { material: "PLA Basic", name: "Jade White", hex: "#FFFFFF" },
+    { material: "PLA Basic", name: "Dark Gray", hex: "#545454" },
+    { material: "PLA Basic", name: "Light Gray", hex: "#D1D3D5" },
+    { material: "PLA Basic", name: "Black", hex: "#000000" },
+    { material: "PLA Basic", name: "Transparent Clear", hex: "#E0E0E0" },
+    { material: "PLA Basic", name: "Orange", hex: "#FF8E24" },
+    { material: "PLA Basic", name: "Pumpkin Orange", hex: "#FF9016" },
+    { material: "PLA Basic", name: "Gold", hex: "#E4BD68" },
+    { material: "PLA Basic", name: "Bright Green", hex: "#BECF00" },
+    { material: "PLA Basic", name: "Green", hex: "#00AE42" },
+    { material: "PLA Basic", name: "Mistletoe Green", hex: "#3F8E43" },
+    { material: "PLA Basic", name: "Olive Green", hex: "#97A014" },
+    { material: "PLA Basic", name: "Blue", hex: "#0A2989" },
+    { material: "PLA Basic", name: "Cyan", hex: "#0086D6" },
+    { material: "PLA Basic", name: "Grey Blue", hex: "#81BAC1" },
+    { material: "PLA Basic", name: "Turquoise", hex: "#00B1B7" },
+    { material: "PLA Basic", name: "Purple", hex: "#5E43B7" },
+    { material: "PLA Basic", name: "Pink", hex: "#F55A74" },
+    { material: "PLA Basic", name: "Brown", hex: "#9D432C" },
+    { material: "PLA Basic", name: "Cocoa Brown", hex: "#6F5034" },
+    { material: "PLA Basic", name: "Light Brown (Duramic 3D)", hex: "#B5651D" },
+    { material: "PLA Basic", name: "Light Brown (Overture)", hex: "#D7A86A" },
+    { material: "PLA Matte", name: "Bone White", hex: "#CBC6B8" },
+    { material: "PLA Matte", name: "Ivory White", hex: "#FFFFFF" },
+    { material: "PLA Matte", name: "Ash Gray", hex: "#9B9EA0" },
+    { material: "PLA Matte", name: "Black", hex: "#090909" },
+    { material: "PLA Matte", name: "Ruby Red", hex: "#BB2C2E" },
+    { material: "PLA Matte", name: "Scarlet Red", hex: "#DE4343" },
+    { material: "PLA Matte", name: "Lemon Yellow", hex: "#F7D959" },
+    { material: "PLA Matte", name: "Sunshine Yellow", hex: "#F9E069" },
+    { material: "PLA Matte", name: "Apple Green", hex: "#C2E189" },
+    { material: "PLA Matte", name: "Dark Green", hex: "#68724D" },
+    { material: "PLA Matte", name: "Dark Blue", hex: "#042F56" },
+    { material: "PLA Matte", name: "Ice Blue", hex: "#A3D8E1" },
+    { material: "PLA Matte", name: "Marine Blue", hex: "#0078BF" },
+    { material: "PLA Matte", name: "Navy Blue", hex: "#2C3662" },
+    { material: "PLA Matte", name: "Lilac Purple", hex: "#AE96D4" },
+    { material: "PLA Matte", name: "Sakura Pink", hex: "#E8AFCF" },
+    { material: "PLA Matte", name: "Chocolate", hex: "#503529" },
+    { material: "PLA Matte", name: "Desert Tan", hex: "#E8DBB7" },
+    { material: "PLA Matte", name: "Latte Brown", hex: "#D3B7A7" },
+    { material: "PLA Matte", name: "Terracotta", hex: "#B15533" },
+    { material: "PLA Matte", name: "Wood", hex: "#CAAC78" },
+    { material: "PLA Silk", name: "Silver", hex: "#B8BABC" },
+    { material: "PLA Silk", name: "Space Gray", hex: "#5A5F63" },
+    { material: "PLA Silk", name: "Gold", hex: "#C9A227" },
+    { material: "PLA Silk", name: "Bronze", hex: "#8C5A2E" },
+    { material: "PLA Silk", name: "Dreamy Trio", hex: "#67B2B9" },
+    { material: "PLA Marble", name: "Marble", hex: "#D5DFE7" },
+    { material: "PLA Rock", name: "Rock White", hex: "#FFFFFF" },
+    { material: "PLA Pro", name: "Black", hex: "#000000" },
+    { material: "PLA Tough+", name: "White", hex: "#FFFFFF" },
+    { material: "PLA Tough+", name: "Gray", hex: "#AFB1AE" },
+    { material: "HT-PLA", name: "White", hex: "#E1E4E4" },
+    { material: "HT-PLA", name: "Black", hex: "#000000" },
+    { material: "PLA-CF", name: "Burgundy Red", hex: "#951E23" },
+    { material: "PETG", name: "Black", hex: "#000000" },
+    { material: "TPU 95A HF", name: "White", hex: "#FFFFFF" }
   ]
 };
 /* ===================== END OF EDIT PART ===================== */
@@ -169,6 +198,10 @@ legend, .label { padding:0; margin-bottom:10px; font-weight:700; display:block; 
 .size { margin-bottom:26px; }
 .cm { display:flex; align-items:center; gap:10px; margin-bottom:8px; }
 .cm input[type=number] { width:120px; }
+.family { border-top:1px solid var(--line); padding:14px 0 22px; }
+.family h2 { font-size:20px; line-height:1.2; margin:0 0 2px; }
+.kinds { display:flex; flex-wrap:wrap; gap:18px 28px; }
+.kinds p { margin:0 0 8px; font-size:16px; font-weight:500; }
 .spool.off { opacity:.28; }
 .tip { margin:0 0 10px; font-size:15px; color:var(--soft); }
 #limit { margin:14px 0 0; }
@@ -213,7 +246,7 @@ button:hover { background:#183F9A; }
     <section id="step2" role="tabpanel" aria-labelledby="tab2" hidden>
     <fieldset id="partBox" hidden><legend>Pick a part</legend>
       <p class="tip">Tap it here or on the picture.</p><div class="parts" id="parts"></div></fieldset>
-    <fieldset><legend><span id="colorFor">Pick a color</span>: <span id="colorName"></span></legend><div class="spools" id="colors"></div>
+    <fieldset><legend><span id="colorFor">Pick a color</span>: <span id="colorName"></span></legend><div class="materials" id="colors"></div>
       <p class="tip" id="limit" role="status"></p><button type="button" class="plain" id="swap" hidden></button><button type="button" class="plain" id="all" hidden>Use this color for every part</button></fieldset>
     <div id="sizeBox" class="size" hidden>
       <label class="label" for="size">Top opening, inside diameter</label>
@@ -241,6 +274,11 @@ button:hover { background:#183F9A; }
 <script>
 const $ = id => document.getElementById(id);
 const HINT = "Drag to turn it. Each square is 1 cm.";
+// Full names like "PLA Matte Latte Brown", kept together by material
+const fullName = (m, n) => { const last = m.split(" ").pop(); return n.startsWith(last) ? m + n.slice(last.length) : `${m} ${n}`; };
+const FAMILY = m => { const i = SHOP.materials.findIndex(f => m.includes(f.name)); return i < 0 ? 99 : i; };
+const MATERIALS = [...new Set(SHOP.colors.map(c => c.material))].sort((a, b) => FAMILY(a) - FAMILY(b));
+SHOP.colors = MATERIALS.flatMap(m => SHOP.colors.filter(c => c.material === m).map(c => ({ ...c, short: c.name, name: fullName(m, c.name) })));
 const byName = n => SHOP.colors.find(c => c.name === n) || SHOP.colors[0];
 let model = SHOP.models[0], color = SHOP.colors[0], part = null, picks = {}, prices = null;
 const partsOf = m => SHOP.parts[m.parts] || null;
@@ -373,6 +411,7 @@ function drawPics(w, h) {
   put(1, texI); if (shown !== f) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, pics.ids(f));
   shown = f;
   const pal = new Uint8Array(64).fill(255); pal.set([221,228,234]);
+  for (const [id, hex] of Object.entries(model.fixed || {})) pal.set(rgb(hex).map(v => v*255), id*4);
   for (const [id, c] of Object.entries(picks)) pal.set(rgb(c.hex).map(v => v*255), id*4);
   put(2, texP); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 16, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, pal);
   const fit = fitTo(w, h);
@@ -535,11 +574,22 @@ SHOP.models.forEach((m, i) => {
     el("span", {}, el("b", { textContent:m.name }), el("small", { textContent:m.size }), ...(m.link ? [el("a", { href:m.link, target:"_blank", rel:"noopener", textContent:"See photos" })] : [])),
     el("span", { className:"cost" }), el("span", { className:"dot" })));
 });
+const groups = {};
+const familyOf = m => SHOP.materials.find(f => m.includes(f.name)) || { name:m, about:"" };
+for (const f of new Set(MATERIALS.map(m => familyOf(m).name))) {
+  const kinds = MATERIALS.filter(m => familyOf(m).name === f), about = familyOf(kinds[0]).about;
+  const list = el("div", { className:"kinds" });
+  for (const m of kinds) {
+    groups[m] = el("div", { className:"spools" });
+    list.append(el("div", { role:"group", ariaLabel:m }, ...(kinds.length > 1 ? [el("p", { textContent:m })] : []), groups[m]));
+  }
+  $("colors").append(el("section", { className:"family" }, el("h2", { textContent:f }), el("p", { className:"tip", textContent:about }), list));
+}
 SHOP.colors.forEach((c, i) => {
   const input = el("input", { type:"radio", name:"color", className:"sr", ariaLabel:c.name });
   input.onchange = () => chooseColor(c);
   const l = el("label", { className:"spool", title:c.name }, input);
-  l.style.setProperty("--c", c.hex); $("colors").append(l);
+  l.style.setProperty("--c", c.hex); groups[c.material].append(l);
 });
 $("qty").oninput = refresh;
 $("order").onsubmit = async e => {
