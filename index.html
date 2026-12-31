@@ -24,13 +24,17 @@
 const SHOP = {
   title: "Belly's print shelf",
   orderTo: "Belly",
-  maxColors: 4,   // most different colors in one print
+  maxColors: 4,   // most different colors in one print, unless a model has its own maxColors
   models: [
     { name: "Card shuffler, regular", size: "Holds about 80 sleeved or 160 unsleeved cards",
       link: "https://makerworld.com/en/models/497170-card-shuffler", pictures: "shuffler.bin", parts: "shuffler" },
     { name: "Card shuffler, tall", size: "Holds about 120 sleeved cards",
       link: "https://makerworld.com/en/models/497170-card-shuffler", pictures: "shuffler.bin", parts: "shuffler",
-      hint: "Pictures show the regular size. " }
+      hint: "Pictures show the regular size. " },
+    { name: "Twist base planter", size: "Pot and tray, in the size you want",
+      pictures: "planter.bin", parts: "planter", maxColors: 2,
+      // Everything scales together. opening, width and height are the sizes in the 3MF, in cm.
+      resize: { opening: 23.3, width: 24.4, height: 22, min: 8, max: 23.5 } }
   ],
   // Part number in the pictures, name, starting color
   parts: {
@@ -50,6 +54,10 @@ const SHOP = {
       [13, "Gear cover",    "Matte Dark Blue"],
       [14, "Crank arm",     "Matte Dark Blue"],
       [15, "Crank knob",    "Gold"]
+    ],
+    planter: [
+      [1, "Pot",  "Matte Terracotta"],
+      [2, "Tray", "Matte Desert Tan"]
     ]
   },
   colors: [
@@ -135,6 +143,9 @@ legend, .label { padding:0; margin-bottom:10px; font-weight:700; display:block; 
 .part i { width:20px; height:20px; border-radius:50%; background:var(--c); box-shadow:inset 0 0 0 1px #1c2a3a55; }
 .part:has(input:checked) { border-color:var(--go); box-shadow:inset 0 0 0 2px var(--go); }
 .part:has(input:focus-visible) { outline:3px solid var(--go); outline-offset:3px; }
+.size { margin-bottom:26px; }
+.cm { display:flex; align-items:center; gap:10px; margin-bottom:8px; }
+.cm input { width:120px; }
 .spool.off { opacity:.28; }
 .tip { margin:0 0 10px; font-size:15px; color:var(--soft); }
 #limit { margin:14px 0 0; }
@@ -171,13 +182,18 @@ button:hover { background:#183F9A; }
       <p class="tip">Tap it here or on the picture.</p><div class="parts" id="parts"></div></fieldset>
     <fieldset><legend><span id="colorFor">Pick a color</span>: <span id="colorName"></span></legend><div class="spools" id="colors"></div>
       <p class="tip" id="limit" role="status"></p><button type="button" class="plain" id="swap" hidden></button><button type="button" class="plain" id="all" hidden>Use this color for every part</button></fieldset>
+    <div id="sizeBox" class="size" hidden>
+      <label class="label" for="size">Top opening, inside diameter</label>
+      <div class="cm"><input id="size" type="number" step="0.1" inputmode="decimal" required disabled aria-describedby="sizeInfo"> cm</div>
+      <p class="tip" id="sizeInfo" role="status"></p>
+    </div>
     <div class="row">
       <div><label class="label" for="who">Your name</label><input id="who" type="text" autocomplete="given-name" required></div>
       <div><label class="label" for="qty">How many</label><input id="qty" type="number" min="1" max="20" value="1" required></div>
     </div>
     <label class="label" for="note">Anything else?</label>
     <textarea id="note" rows="2"></textarea>
-    <div class="total"><span>Rough estimate</span><strong id="price"></strong></div>
+    <div class="total"><span>Rough price</span><strong id="price"></strong></div>
     <button type="submit" id="send">Send order</button>
     <p id="status" role="status"></p>
   </form>
@@ -189,11 +205,13 @@ const HINT = "Drag to turn it. Each square is 1 cm.";
 const byName = n => SHOP.colors.find(c => c.name === n) || SHOP.colors[0];
 let model = SHOP.models[0], color = SHOP.colors[0], part = null, picks = {}, prices = null;
 const partsOf = m => SHOP.parts[m.parts] || null;
+const maxColors = () => model.maxColors || SHOP.maxColors;
+const saved = {};   // colors picked so far, kept separately for each set of parts
 const used = () => [...new Set(Object.values(picks))];
 function canUse(c) {
   if (!partsOf(model) || used().includes(c)) return true;
   const rest = new Set(Object.entries(picks).filter(([id]) => +id !== part).map(([, v]) => v));
-  return rest.size < SHOP.maxColors;
+  return rest.size < maxColors();
 }
 
 /* ---------- 3D shapes: [x,y,z,...] triangles in mm ---------- */
@@ -405,13 +423,30 @@ function refresh() {
   document.querySelectorAll(".model .cost").forEach((e, i) => e.textContent = cost(SHOP.models[i], 1));
   document.querySelectorAll(".spool").forEach((l, i) => { l.classList.toggle("off", !canUse(SHOP.colors[i])); l.firstChild.checked = SHOP.colors[i] === color; });
   document.querySelectorAll(".part").forEach(l => { const id = +l.dataset.id; l.style.setProperty("--c", picks[id].hex); l.firstChild.checked = id === part; });
-  $("limit").textContent = list ? `${used().length} of ${SHOP.maxColors} colors used` : "";
+  $("limit").textContent = list ? `${used().length} of ${maxColors()} colors used` : "";
   $("swap").hidden = true;
   $("partBox").hidden = $("all").hidden = !list;
 }
+const sizes = {};   // size typed so far for each model
+function setupSize() {
+  const z = model.resize; $("sizeBox").hidden = $("size").disabled = !z;
+  if (!z) return;
+  $("size").min = z.min; $("size").max = z.max; $("size").value = sizes[model.name] ?? z.opening;
+  sizeInfo();
+}
+const sizeOk = () => $("size").value !== "" && +$("size").value >= model.resize.min && +$("size").value <= model.resize.max;
+const scale = () => +$("size").value / model.resize.opening;
+const sizeText = () => `${+$("size").value} cm (scale to ${+(scale()*100).toFixed(1)}%)`;
+function sizeInfo() {
+  const z = model.resize;
+  $("sizeInfo").textContent = sizeOk()
+    ? `With the tray: about ${(z.width*scale()).toFixed(1)} cm wide and ${(z.height*scale()).toFixed(1)} cm tall.`
+    : `Pick a size from ${z.min} to ${z.max} cm.`;
+}
+$("size").oninput = () => { sizes[model.name] = $("size").value; sizeInfo(); $("status").textContent = ""; };
 function choosePart(id) { part = id; flash = performance.now(); refresh(); }
 function chooseColor(c) {
-  if (!canUse(c)) { refresh(); $("limit").textContent = `${SHOP.maxColors} colors is the most for one print. Pick one you already used: ${used().map(u => u.name).join(", ")}.`;
+  if (!canUse(c)) { refresh(); $("limit").textContent = `${maxColors()} colors is the most for one print. Pick one you already used: ${used().map(u => u.name).join(", ")}.`;
     const old = picks[part]; $("swap").hidden = false; $("swap").textContent = `Change all ${old.name} parts to ${c.name}`;
     $("swap").onclick = () => { for (const id in picks) if (picks[id] === old) picks[id] = c; refresh(); }; return; }
   color = c; if (partsOf(model)) picks[part] = c; refresh();
@@ -419,7 +454,8 @@ function chooseColor(c) {
 function setupParts() {
   const list = partsOf(model); $("parts").replaceChildren(); 
   if (!list) { picks = {}; part = null; return; }
-  if (!list.every(p => picks[p[0]])) { picks = Object.fromEntries(list.map(p => [p[0], byName(p[2])])); part = list[0][0]; }
+  picks = saved[model.parts] ||= Object.fromEntries(list.map(p => [p[0], byName(p[2])]));
+  if (!picks[part]) part = list[0][0];
   for (const [id, name] of list) {
     const input = el("input", { type:"radio", name:"part", className:"sr" }); input.onchange = () => choosePart(id);
     const l = el("label", { className:"part" }, input, el("i", {}), name); l.dataset.id = id; $("parts").append(l);
@@ -431,12 +467,13 @@ function colorText() {
 }
 function partRows() {
   const list = partsOf(model);
-  return list ? list.map(p => [p[1], picks[p[0]].name, picks[p[0]].hex]) : [["Color", color.name, color.hex]];
+  const rows = list ? list.map(p => [p[1], picks[p[0]].name, picks[p[0]].hex]) : [["Color", color.name, color.hex]];
+  return model.resize ? [["Top opening", sizeText(), ""], ...rows] : rows;
 }
 $("all").onclick = () => { for (const id in picks) picks[id] = color; refresh(); };
 SHOP.models.forEach((m, i) => {
   const input = el("input", { type:"radio", name:"model", className:"sr", checked:!i });
-  input.onchange = () => { model = m; setupParts(); refresh(); loadModel(m); };
+  input.onchange = () => { model = m; setupParts(); setupSize(); refresh(); loadModel(m); };
   $("models").append(el("label", { className:"model" }, input,
     el("span", {}, el("b", { textContent:m.name }), el("small", { textContent:m.size }), ...(m.link ? [el("a", { href:m.link, target:"_blank", rel:"noopener", textContent:"See photos" })] : [])),
     el("span", { className:"cost" }), el("span", { className:"dot" })));
@@ -451,7 +488,7 @@ $("qty").oninput = refresh;
 $("order").onsubmit = async e => {
   e.preventDefault();
   const note = $("note").value.trim();
-  const text = `Print order from ${$("who").value.trim()}\n${qty()} x ${model.name}\nColors:\n${colorText()}\nRough estimate: ${cost(model, qty())}` + (note ? `\nNote: ${note}` : "");
+  const text = `Print order from ${$("who").value.trim()}\n${qty()} x ${model.name}\n${model.resize ? `Top opening: ${sizeText()}\n` : ""}Colors:\n${colorText()}\nRough price: ${cost(model, qty())}` + (note ? `\nNote: ${note}` : "");
   if (link) {
     const btn = $("send");
     btn.disabled = true; btn.textContent = "Sending";
@@ -459,7 +496,7 @@ $("order").onsubmit = async e => {
     try { picture = snapshot(); } catch (err) {}
     try {
       const res = await fetch(link, { method: "POST", body: new URLSearchParams({
-        name: $("who").value.trim(), model: model.name, color: colorText(), qty: qty(), price: cost(model, qty()), note,
+        name: $("who").value.trim(), model: model.name, color: (model.resize ? `Top opening: ${sizeText()}\n` : "") + colorText(), qty: qty(), price: cost(model, qty()), note,
         parts: JSON.stringify(partRows()), picture }) });
       sent = (await res.json()).ok === true;
     } catch (err) {}
@@ -476,7 +513,7 @@ $("order").onsubmit = async e => {
   catch { $("status").textContent = `Copy this and send it to ${SHOP.orderTo}:\n\n${text}`; }
 };
 const link = typeof SHEET_URL === "string" ? SHEET_URL.trim() : "";
-setupParts(); refresh(); loadModel(model); if (gl) draw();
+setupParts(); setupSize(); refresh(); loadModel(model); if (gl) draw();
 (async () => {
   let got = {};
   try {
