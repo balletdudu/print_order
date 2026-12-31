@@ -335,10 +335,25 @@ function partAt(e) {
   return Math.round(spot.getImageData(0,0,1,1).data[0]/16);
 }
 const rgb = h => [1,3,5].map(i => parseInt(h.slice(i,i+2),16)/255);
+const START = { frame, yaw };
+// Picture of the order from the opening angle, whatever way the friend turned it
+function snapshot() {
+  if (!gl || !(pics || count)) return "";
+  const now = { frame, yaw };
+  frame = START.frame; yaw = START.yaw; flash = -1e4;
+  cv.width = 800; cv.height = 640; paint(800, 640, [.867,.894,.918,1]);
+  const url = cv.toDataURL("image/jpeg", .85);
+  frame = now.frame; yaw = now.yaw; return url;
+}
 function draw() {
   const r = Math.min(devicePixelRatio||1, 2), w = cv.clientWidth*r|0, h = cv.clientHeight*r|0;
   if (cv.width!==w || cv.height!==h) { cv.width=w; cv.height=h; }
-  gl.viewport(0,0,w,h); gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  paint(w, h, [0,0,0,0]);
+  if (spin && !pics) yaw += .004;
+  requestAnimationFrame(draw);
+}
+function paint(w, h, back) {
+  gl.viewport(0,0,w,h); gl.clearColor(...back); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   if (pics) drawPics(w, h);
   else if (count) {
     gl.uniform3fv(U.mid, box.mid); gl.uniform1f(U.k, box.k); gl.uniform1f(U.yaw, yaw); gl.uniform1f(U.asp, w/h);
@@ -349,8 +364,6 @@ function draw() {
       gl.uniform1f(U.isPlate, isPlate); gl.drawArrays(gl.TRIANGLES, 0, n);
     }
   }
-  if (spin && !pics) yaw += .004;
-  requestAnimationFrame(draw);
 }
 async function loadModel(m) {
   if (!gl) { $("hint").textContent = "This browser can't show the 3D preview. You can still order."; return; }
@@ -416,6 +429,10 @@ function colorText() {
   const list = partsOf(model); if (!list) return color.name;
   return used().map(c => `${c.name}: ${list.filter(p => picks[p[0]] === c).map(p => p[1]).join(", ")}`).join("\n");
 }
+function partRows() {
+  const list = partsOf(model);
+  return list ? list.map(p => [p[1], picks[p[0]].name, picks[p[0]].hex]) : [["Color", color.name, color.hex]];
+}
 $("all").onclick = () => { for (const id in picks) picks[id] = color; refresh(); };
 SHOP.models.forEach((m, i) => {
   const input = el("input", { type:"radio", name:"model", className:"sr", checked:!i });
@@ -438,10 +455,12 @@ $("order").onsubmit = async e => {
   if (link) {
     const btn = $("send");
     btn.disabled = true; btn.textContent = "Sending";
-    let sent = false;
+    let sent = false, picture = "";
+    try { picture = snapshot(); } catch (err) {}
     try {
       const res = await fetch(link, { method: "POST", body: new URLSearchParams({
-        name: $("who").value.trim(), model: model.name, color: colorText(), qty: qty(), price: cost(model, qty()), note }) });
+        name: $("who").value.trim(), model: model.name, color: colorText(), qty: qty(), price: cost(model, qty()), note,
+        parts: JSON.stringify(partRows()), picture }) });
       sent = (await res.json()).ok === true;
     } catch (err) {}
     btn.disabled = false; btn.textContent = "Send order";
