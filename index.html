@@ -27,9 +27,9 @@ const SHOP = {
   maxColors: 4,   // most different colors in one print, unless a model has its own maxColors (0 means no limit)
   models: [
     { name: "Card shuffler, regular", size: "Holds about 80 sleeved or 160 unsleeved cards",
-      link: "https://makerworld.com/en/models/497170-card-shuffler", pictures: "shuffler.bin", parts: "shuffler" },
+      link: "https://makerworld.com/en/models/497170-card-shuffler", pictures: "shuffler.bin", parts: "shuffler", maxColors: 0 },
     { name: "Card shuffler, tall", size: "Holds about 120 sleeved cards",
-      link: "https://makerworld.com/en/models/497170-card-shuffler", pictures: "shuffler.bin", parts: "shuffler",
+      link: "https://makerworld.com/en/models/497170-card-shuffler", pictures: "shuffler.bin", parts: "shuffler", maxColors: 0,
       hint: "Pictures show the regular size. " },
     { name: "Twist base planter", size: "Pot and tray, in the size you want",
       pictures: "planter.bin", parts: "planter", maxColors: 2,
@@ -42,6 +42,19 @@ const SHOP = {
     { name: "Standalone planter", size: "15.6 cm wide, 14.6 cm tall",
       pictures: "standalone.bin", parts: "standalone", maxColors: 0, hint: "The drip tray goes inside the pot. " }
   ],
+  // Parts that always share one color: name on the page, then the part numbers.
+  // The Google Sheet still lists every part. Models not listed here get one color per part.
+  groups: {
+    shuffler: [
+      ["Word SHUFFLE", [1]],
+      ["Body",         [2, 3, 4, 5, 6, 13, 14]],
+      ["Side trays",   [7]],
+      ["Drawer",       [8]],
+      ["Gears",        [12]],
+      ["Card weights", [10]],
+      ["Knobs",        [9, 11, 15]]
+    ]
+  },
   // Part number in the pictures, name, starting color (material and color name together)
   parts: {
     shuffler: [
@@ -59,7 +72,7 @@ const SHOP = {
       [12, "Gears",         "PLA Basic Gold"],
       [13, "Gear cover",    "PLA Basic Dark Gray"],
       [14, "Crank arm",     "PLA Basic Dark Gray"],
-      [15, "Crank knob",    "PLA Basic Dark Gray"]
+      [15, "Crank knob",    "PLA Basic Gold"]
     ],
     planter: [
       [1, "Pot",  "PLA Matte Latte Brown"],
@@ -282,12 +295,14 @@ SHOP.colors = MATERIALS.flatMap(m => SHOP.colors.filter(c => c.material === m).m
 const byName = n => SHOP.colors.find(c => c.name === n) || SHOP.colors[0];
 let model = SHOP.models[0], color = SHOP.colors[0], part = null, picks = {}, prices = null;
 const partsOf = m => SHOP.parts[m.parts] || null;
+const groupsOf = m => SHOP.groups[m.parts] || partsOf(m).map(p => [p[1], [p[0]]]);
+const groupAt = id => groupsOf(model).find(g => g[1].includes(id));
 const maxColors = () => model.maxColors === 0 ? Infinity : model.maxColors || SHOP.maxColors;
 const saved = {};   // colors picked so far, kept separately for each set of parts
 const used = () => [...new Set(Object.values(picks))];
 function canUse(c) {
   if (!partsOf(model) || used().includes(c)) return true;
-  const rest = new Set(Object.entries(picks).filter(([id]) => +id !== part).map(([, v]) => v));
+  const rest = new Set(Object.entries(picks).filter(([id]) => !groupAt(part)[1].includes(+id)).map(([, v]) => v));
   return rest.size < maxColors();
 }
 
@@ -376,16 +391,15 @@ if (gl) {
   const add = (t, src) => { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s);
     if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s)); gl.attachShader(picProg, s); };
   add(gl.VERTEX_SHADER, `attribute vec2 a; uniform vec2 fit; varying vec2 uv; void main(){ uv=vec2(a.x,-a.y)*.5+.5; gl_Position=vec4(a*fit,0.,1.); }`);
-  add(gl.FRAGMENT_SHADER, `precision highp float; varying vec2 uv; uniform sampler2D S, I, P; uniform vec2 px; uniform float sel, flash;
+  add(gl.FRAGMENT_SHADER, `precision highp float; varying vec2 uv; uniform sampler2D S, I, P; uniform vec2 px;
     void main(){ vec3 sum=vec3(0.);
       for(int y=0;y<3;y++) for(int x=0;x<3;x++){ vec2 t=uv+(vec2(float(x),float(y))-1.)*px/3.;
         float id=floor(texture2D(I,t).r*255./16.+.5), s=texture2D(S,t).r; vec3 c=texture2D(P,vec2((id+.5)/16.,.5)).rgb;
         c = id<.5 ? c*s : c*s*1.06+pow(s,3.)*.05+.012;
-        if(abs(id-sel)<.5) c=mix(c,vec3(.35,.6,1.),flash*.6);
         sum+=c; }
       gl_FragColor=vec4(sum/9.,1.); }`);
   gl.linkProgram(picProg);
-  picU = Object.fromEntries(["fit","S","I","P","px","sel","flash"].map(n => [n, gl.getUniformLocation(picProg, n)]));
+  picU = Object.fromEntries(["fit","S","I","P","px"].map(n => [n, gl.getUniformLocation(picProg, n)]));
   quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,1,-1,-1,1,1,1]), gl.STATIC_DRAW);
   [texS, texI, texP] = [gl.LINEAR, gl.NEAREST, gl.NEAREST].map(f => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER,f],[gl.TEXTURE_MAG_FILTER,f],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); return t; });
@@ -412,12 +426,13 @@ function drawPics(w, h) {
   shown = f;
   const pal = new Uint8Array(64).fill(255); pal.set([221,228,234]);
   for (const [id, hex] of Object.entries(model.fixed || {})) pal.set(rgb(hex).map(v => v*255), id*4);
-  for (const [id, c] of Object.entries(picks)) pal.set(rgb(c.hex).map(v => v*255), id*4);
+  const glow = Math.max(0, 1 - (performance.now() - flash)/700)*.6, lit = part ? groupAt(part)[1] : [];
+  for (const [id, c] of Object.entries(picks)) { const t = lit.includes(+id) ? glow : 0; pal.set(rgb(c.hex).map((v, i) => (v*(1-t) + [.35,.6,1][i]*t)*255), id*4); }
   put(2, texP); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 16, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, pal);
   const fit = fitTo(w, h);
   gl.uniform2fv(picU.fit, fit); gl.uniform2f(picU.px, 1/(w*fit[0]), 1/(h*fit[1]));
   gl.uniform1i(picU.S, 0); gl.uniform1i(picU.I, 1); gl.uniform1i(picU.P, 2);
-  gl.uniform1f(picU.sel, part || -1); gl.uniform1f(picU.flash, Math.max(0, 1 - (performance.now() - flash)/700));
+  
   gl.bindBuffer(gl.ARRAY_BUFFER, quad); const a = gl.getAttribLocation(picProg, "a");
   gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   gl.enable(gl.DEPTH_TEST); gl.useProgram(prog);
@@ -496,7 +511,7 @@ function refresh() {
   const list = partsOf(model);
   if (list) color = picks[part];
   $("colorName").textContent = color.name;
-  $("colorFor").textContent = list ? list.find(p => p[0] === part)[1] : "Pick a color";
+  $("colorFor").textContent = list ? groupAt(part)[0] : "Pick a color";
   $("price").textContent = cost(model, qty()); $("status").textContent = "";
   document.querySelectorAll(".model .cost").forEach((e, i) => e.textContent = cost(SHOP.models[i], 1));
   document.querySelectorAll(".spool").forEach((l, i) => { l.classList.toggle("off", !canUse(SHOP.colors[i])); l.firstChild.checked = SHOP.colors[i] === color; });
@@ -540,26 +555,26 @@ function sizeInfo() {
     : `Pick a size from ${z.min} to ${z.max} cm.`;
 }
 $("size").oninput = () => { sizes[model.name] = $("size").value; sizeInfo(); $("status").textContent = ""; };
-function choosePart(id) { part = id; flash = performance.now(); refresh(); }
+function choosePart(id) { part = groupAt(id)[1][0]; flash = performance.now(); refresh(); }
 function chooseColor(c) {
   if (!canUse(c)) { refresh(); $("limit").textContent = `${maxColors()} colors is the most for one print. Pick one you already used: ${used().map(u => u.name).join(", ")}.`;
     const old = picks[part]; $("swap").hidden = false; $("swap").textContent = `Change all ${old.name} parts to ${c.name}`;
     $("swap").onclick = () => { for (const id in picks) if (picks[id] === old) picks[id] = c; refresh(); }; return; }
-  color = c; if (partsOf(model)) picks[part] = c; refresh();
+  color = c; if (partsOf(model)) for (const id of groupAt(part)[1]) picks[id] = c; refresh();
 }
 function setupParts() {
   const list = partsOf(model); $("parts").replaceChildren(); 
   if (!list) { picks = {}; part = null; return; }
   picks = saved[model.parts] ||= Object.fromEntries(list.map(p => [p[0], byName(p[2])]));
-  if (!picks[part]) part = list[0][0];
-  for (const [id, name] of list) {
+  part = groupAt(picks[part] ? part : list[0][0])[1][0];
+  for (const [name, [id]] of groupsOf(model)) {
     const input = el("input", { type:"radio", name:"part", className:"sr" }); input.onchange = () => choosePart(id);
     const l = el("label", { className:"part" }, input, el("i", {}), name); l.dataset.id = id; $("parts").append(l);
   }
 }
 function colorText() {
   const list = partsOf(model); if (!list) return color.name;
-  return used().map(c => `${c.name}: ${list.filter(p => picks[p[0]] === c).map(p => p[1]).join(", ")}`).join("\n");
+  return used().map(c => `${c.name}: ${groupsOf(model).filter(g => picks[g[1][0]] === c).map(g => g[0]).join(", ")}`).join("\n");
 }
 function partRows() {
   const list = partsOf(model);
